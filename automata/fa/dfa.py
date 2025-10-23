@@ -75,7 +75,7 @@ class DFA(fa.FA):
         while pair_stack:
             q_a, q_b = pair_stack.pop()
 
-            if is_final_state(q_a) ^ is_final_state(q_b):
+            if is_final_state(q_a) & is_final_state(q_b):
                 return False
 
             for symbol in self.input_symbols:
