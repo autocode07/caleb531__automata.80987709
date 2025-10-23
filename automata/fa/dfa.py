@@ -460,9 +460,54 @@ class DFA(fa.FA):
 
     def complement(self):
         """Return the complement of this DFA."""
-        new_dfa = self.copy()
-        new_dfa.final_states ^= self.states
-        return new_dfa
+        # Create a copy of the current DFA
+        new_states = self.states.copy()
+        new_input_symbols = self.input_symbols.copy()
+        new_transitions = copy.deepcopy(self.transitions)
+        new_initial_state = self.initial_state
+    
+        # If this is a partial DFA, we need to complete it first
+        if self.allow_partial:
+            # Add a sink state for missing transitions
+            sink_state = self._get_sink_state_name()
+            new_states.add(sink_state)
+        
+            # Add transitions from sink state to itself for all symbols
+            new_transitions[sink_state] = {symbol: sink_state for symbol in self.input_symbols}
+        
+            # Add missing transitions to sink state
+            for state in self.states:
+                if state in new_transitions:
+                    for symbol in self.input_symbols:
+                        if symbol not in new_transitions[state]:
+                            new_transitions[state][symbol] = sink_state
+                else:
+                    # State has no transitions at all, add transitions to sink for all symbols
+                    new_transitions[state] = {symbol: sink_state for symbol in self.input_symbols}
+        
+            # The complement's final states are all non-final states (including sink)
+            new_final_states = (new_states - self.final_states)
+        else:
+            # For complete DFAs, just swap final and non-final states
+            new_final_states = new_states - self.final_states
+    
+        return self.__class__(
+            states=new_states,
+            input_symbols=new_input_symbols,
+            transitions=new_transitions,
+            initial_state=new_initial_state,
+            final_states=new_final_states,
+            allow_partial=False  # Complement is always complete
+        )
+
+    def _get_sink_state_name(self):
+        """Generate a unique sink state name that doesn't conflict with existing states."""
+        sink_candidate = "sink"
+        counter = 0
+        while sink_candidate in self.states:
+            counter += 1
+            sink_candidate = f"sink{counter}"
+        return sink_candidate
 
     def _get_reachable_states_product_graph(self, other):
         """Get reachable states corresponding to product graph between self and other"""
